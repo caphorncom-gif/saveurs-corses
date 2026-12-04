@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import MessagesPanel, { type Message } from './MessagesPanel'
 
 type Expo = {
   id: string
@@ -38,6 +39,16 @@ export default function GestionClient() {
   const [duplicationDe, setDuplicationDe] = useState<string | null>(null)
   const [statut, setStatut] = useState<'repos' | 'envoi' | 'erreur'>('repos')
   const [suppressionEnCours, setSuppressionEnCours] = useState<string | null>(null)
+  const [onglet, setOnglet] = useState<'agenda' | 'messages'>('agenda')
+  const [messages, setMessages] = useState<Message[] | null>(null)
+
+  /** Messages du formulaire de contact. Silencieux en cas d'échec : l'agenda doit rester utilisable. */
+  const chargerMessages = useCallback(async (c: string) => {
+    try {
+      const res = await fetch('/api/admin/messages', { headers: { 'x-admin-code': encodeURIComponent(c) } })
+      if (res.ok) setMessages((await res.json()).messages)
+    } catch { /* réseau : on laisse l'écran en chargement */ }
+  }, [])
 
   const charger = useCallback(async (c: string) => {
     let res: Response
@@ -64,7 +75,8 @@ export default function GestionClient() {
     setCodeValide(c)
     setErreurEntree(null)
     localStorage.setItem('sc-code', c)
-  }, [])
+    chargerMessages(c)
+  }, [chargerMessages])
 
   useEffect(() => {
     const c = localStorage.getItem('sc-code')
@@ -127,6 +139,7 @@ export default function GestionClient() {
   }
 
   const aujourdhui = new Date().toISOString().slice(0, 10)
+  const aTraiter = (messages ?? []).filter(m => !m.traite).length
 
   // ------- Écran code d'accès -------
   if (!codeValide) {
@@ -178,10 +191,44 @@ export default function GestionClient() {
   return (
     <section style={{ background: 'var(--creme)', minHeight: '80vh', paddingBottom: '64px' }}>
       <div style={{ maxWidth: '560px', margin: '0 auto', padding: '28px 18px 0' }}>
-        <h1 className="serif" style={{ fontSize: '26px', fontWeight: 640, marginBottom: '4px' }}>Agenda des expositions</h1>
-        <p style={{ fontSize: '14px', color: 'var(--brun-doux)', marginBottom: '28px' }}>
-          Les dates ajoutées ici apparaissent immédiatement sur le site.
+        <h1 className="serif" style={{ fontSize: '26px', fontWeight: 640, marginBottom: '4px' }}>
+          {onglet === 'agenda' ? 'Agenda des expositions' : 'Messages reçus'}
+        </h1>
+        <p style={{ fontSize: '14px', color: 'var(--brun-doux)', marginBottom: '18px' }}>
+          {onglet === 'agenda'
+            ? 'Les dates ajoutées ici apparaissent immédiatement sur le site.'
+            : 'Tout message envoyé depuis le site est enregistré ici, même si l’email n’arrive pas.'}
         </p>
+
+        {/* Onglets */}
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '26px' }}>
+          {([['agenda', 'Agenda'], ['messages', 'Messages']] as const).map(([cle, libelle]) => (
+            <button key={cle} type="button" onClick={() => setOnglet(cle)} style={{
+              flex: 1, padding: '11px 0', borderRadius: '999px', cursor: 'pointer',
+              fontSize: '12px', fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase',
+              border: onglet === cle ? '2px solid var(--rouge)' : '1px solid rgba(43,28,14,.25)',
+              background: onglet === cle ? 'rgba(156,33,33,.08)' : 'transparent',
+              color: onglet === cle ? 'var(--rouge)' : 'var(--brun-doux)',
+            }}>
+              {libelle}
+              {cle === 'messages' && aTraiter > 0 && (
+                <span style={{
+                  display: 'inline-block', marginLeft: '7px', minWidth: '19px', padding: '0 5px',
+                  borderRadius: '999px', background: 'var(--rouge)', color: 'var(--creme)',
+                  fontSize: '11px', lineHeight: '19px', letterSpacing: 0,
+                }}>{aTraiter}</span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* ===== Onglet Messages ===== */}
+        {onglet === 'messages' && codeValide && (
+          <MessagesPanel code={codeValide} messages={messages} onRecharger={() => chargerMessages(codeValide)} />
+        )}
+
+        {/* ===== Onglet Agenda ===== */}
+        {onglet === 'agenda' && (<>
 
         {/* Formulaire d'ajout / modification */}
         <form onSubmit={soumettre} style={{
@@ -322,6 +369,8 @@ export default function GestionClient() {
             </div>
           </>
         )}
+
+        </>)}
       </div>
     </section>
   )

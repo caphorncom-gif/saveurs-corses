@@ -1,7 +1,10 @@
 export const AIRTABLE_BASE = 'appSX8pdfPJp2Wp6o'
 export const AIRTABLE_TABLE = 'tbl9SOUNbPx3jLSFL'
+export const AIRTABLE_TABLE_MESSAGES = 'tblmu17WqGPjTQfUA'
 // AIRTABLE_API_URL ne sert qu'aux tests locaux (mock) ; en production l'API Airtable est utilisée.
 export const AIRTABLE_API = process.env.AIRTABLE_API_URL ?? `https://api.airtable.com/v0/${AIRTABLE_BASE}/${AIRTABLE_TABLE}`
+/** Table « Messages » : chaque soumission du formulaire de contact y est enregistrée avant l'envoi de l'email. */
+export const AIRTABLE_API_MESSAGES = process.env.AIRTABLE_API_MESSAGES_URL ?? `https://api.airtable.com/v0/${AIRTABLE_BASE}/${AIRTABLE_TABLE_MESSAGES}`
 
 /**
  * Vrai si la requête porte le bon code d'accès (env ADMIN_CODE). Sans ADMIN_CODE configuré, tout est refusé.
